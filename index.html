@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAgri IoT - Intelligent Farming Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-emerald-900 to-slate-900 min-h-screen text-white font-['Inter']">
+
+    <!-- API Key Modal -->
+    <div id="apiKeyModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-emerald-500/30 rounded-2xl p-8 max-w-md w-full shadow-2xl">
+            <div class="flex items-center gap-3 mb-4">
+                <i data-lucide="cloud-sun" class="w-8 h-8 text-emerald-400"></i>
+                <h2 class="text-2xl font-bold text-white">Weather API Setup</h2>
+            </div>
+            <p class="text-slate-300 mb-4">Enter your OpenWeatherMap API key for real-time data, or use Demo Mode with simulated realistic data.</p>
+            <input type="text" id="apiKeyInput" placeholder="Enter API Key (optional)" 
+                class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 mb-4">
+            <div class="flex gap-3">
+                <button onclick="setDemoMode()" class="flex-1 bg-slate-600 hover:bg-slate-500 text-white py-3 rounded-lg transition font-medium">
+                    Demo Mode
+                </button>
+                <button onclick="setApiKey()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-lg transition font-medium">
+                    Use API Key
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 mt-3 text-center">Get free API key at openweathermap.org/api</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-slate-800/50 backdrop-blur-md border-b border-emerald-500/20 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500/20 p-2 rounded-lg">
+                        <i data-lucide="sprout" class="w-8 h-8 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">SmartAgri IoT</h1>
+                        <p class="text-emerald-400 text-sm">Intelligent Farming System</p>
+                    </div>
+                </div>
+                
+                <!-- Location Inputs -->
+                <div class="flex flex-wrap gap-2 items-center bg-slate-700/50 p-2 rounded-lg border border-emerald-500/20">
+                    <input type="text" id="countryInput" placeholder="Country" value="India" 
+                        class="bg-transparent border-none text-sm w-24 focus:outline-none text-white placeholder-slate-400">
+                    <input type="text" id="stateInput" placeholder="State" value="Punjab" 
+                        class="bg-transparent border-none text-sm w-24 focus:outline-none text-white placeholder-slate-400 border-l border-slate-600 pl-2">
+                    <input type="text" id="cityInput" placeholder="Village/City" value="Ludhiana" 
+                        class="bg-transparent border-none text-sm w-32 focus:outline-none text-white placeholder-slate-400 border-l border-slate-600 pl-2">
+                    <button onclick="updateLocation()" class="bg-emerald-600 hover:bg-emerald-500 p-2 rounded-md transition">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Status Banner -->
+        <div id="statusBanner" class="mb-6 bg-gradient-to-r from-emerald-600/20 to-teal-600/20 border border-emerald-500/30 rounded-xl p-4 flex items-center gap-3 animate-pulse">
+            <i data-lucide="info" class="w-5 h-5 text-emerald-400"></i>
+            <span id="statusText" class="text-emerald-100 font-medium">System initialized. Waiting for location data...</span>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            
+            <!-- Weather Card -->
+            <div class="glass-card col-span-1 md:col-span-2 lg:col-span-2">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold flex items-center gap-2">
+                        <i data-lucide="cloud-sun" class="w-5 h-5 text-blue-400"></i>
+                        Live Weather
+                    </h3>
+                    <span id="lastUpdated" class="text-xs text-slate-400">Updating...</span>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-800/50 rounded-lg p-4 text-center">
+                        <div id="weatherIcon" class="w-16 h-16 mx-auto mb-2 text-yellow-400"></div>
+                        <div id="temperature" class="text-3xl font-bold">--°C</div>
+                        <div id="condition" class="text-slate-400 text-sm">Loading...</div>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center bg-slate-800/30 rounded-lg p-3">
+                            <span class="flex items-center gap-2 text-slate-300">
+                                <i data-lucide="droplets" class="w-4 h-4 text-blue-400"></i>
+                                Humidity
+                            </span>
+                            <span id="humidity" class="font-semibold">--%</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-800/30 rounded-lg p-3">
+                            <span class="flex items-center gap-2 text-slate-300">
+                                <i data-lucide="wind" class="w-4 h-4 text-slate-400"></i>
+                                Wind
+                            </span>
+                            <span id="windSpeed" class="font-semibold">-- km/h</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-800/30 rounded-lg p-3">
+                            <span class="flex items-center gap-2 text-slate-300">
+                                <i data-lucide="cloud-rain" class="w-4 h-4 text-blue-300"></i>
+                                Rain
+                            </span>
+                            <span id="rainfall" class="font-semibold">-- mm</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Soil Moisture Card -->
+            <div class="glass-card">
+                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i data-lucide="test-tube" class="w-5 h-5 text-amber-600"></i>
+                    Soil Moisture
+                </h3>
+                <div class="relative h-32 flex items-center justify-center mb-4">
+                    <svg class="w-32 h-32 transform -rotate-90">
+                        <circle cx="64" cy="64" r="56" stroke="rgba(255,255,255,0.1)" stroke-width="8" fill="none"/>
+                        <circle id="moistureCircle" cx="64" cy="64" r="56" stroke="#10b981" stroke-width="8" fill="none" 
+                            stroke-dasharray="351.86" stroke-dashoffset="351.86" class="transition-all duration-1000"/>
+                    </svg>
+                    <div class="absolute text-center">
+                        <div id="soilMoisture" class="text-3xl font-bold">--%</div>
+                        <div class="text-xs text-slate-400">Estimated</div>
+                    </div>
+                </div>
+                <div id="moistureStatus" class="text-center py-2 rounded-lg bg-slate-800/50 text-sm font-medium">
+                    Analyzing...
+                </div>
+            </div>
+
+            <!-- Irrigation Control -->
+            <div class="glass-card">
+                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i data-lucide="droplet" class="w-5 h-5 text-cyan-400"></i>
+                    Irrigation
+                </h3>
+                
+                <!-- Mode Toggle -->
+                <div class="flex bg-slate-800/50 rounded-lg p-1 mb-4">
+                    <button id="autoMode" onclick="setMode('auto')" class="flex-1 py-2 rounded-md text-sm font-medium transition bg-emerald-600 text-white">
+                        Auto
+                    </button>
+                    <button id="manualMode" onclick="setMode('manual')" class="flex-1 py-2 rounded-md text-sm font-medium transition text-slate-400 hover:text-white">
+                        Manual
+                    </button>
+                </div>
+
+                <!-- Pump Status -->
+                <div class="flex items-center justify-between mb-4 p-3 bg-slate-800/30 rounded-lg">
+                    <span class="text-slate-300">Pump Status</span>
+                    <div id="pumpIndicator" class="flex items-center gap-2">
+                        <div class="w-3 h-3 rounded-full bg-slate-600"></div>
+                        <span id="pumpStatusText" class="text-sm font-medium">OFF</span>
+                    </div>
+                </div>
+
+                <!-- Manual Controls -->
+                <div id="manualControls" class="grid grid-cols-2 gap-2 opacity-50 pointer-events-none transition">
+                    <button onclick="controlPump(true)" class="bg-emerald-600 hover:bg-emerald-500 py-3 rounded-lg font-medium transition flex items-center justify-center gap-2">
+                        <i data-lucide="power" class="w-4 h-4"></i>
+                        ON
+                    </button>
+                    <button onclick="controlPump(false)" class="bg-red-600 hover:bg-red-500 py-3 rounded-lg font-medium transition flex items-center justify-center gap-2">
+                        <i data-lucide="power-off" class="w-4 h-4"></i>
+                        OFF
+                    </button>
+                </div>
+
+                <div id="autoLogic" class="mt-4 text-xs text-slate-400 bg-slate-800/30 p-2 rounded">
+                    Logic: If moisture < 40% & no rain → Pump ON
+                </div>
+            </div>
+        </div>
+
+        <!-- Agricultural Insights -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="glass-card border-l-4 border-l-orange-500">
+                <h4 class="text-slate-400 text-sm mb-1">Evaporation Rate</h4>
+                <div id="evaporationRate" class="text-2xl font-bold text-orange-400">-- mm/day</div>
+                <p class="text-xs text-slate-500 mt-1">Based on temp & wind</p>
+            </div>
+            
+            <div class="glass-card border-l-4 border-l-red-500">
+                <h4 class="text-slate-400 text-sm mb-1">Crop Stress Level</h4>
+                <div id="cropStress" class="text-2xl font-bold text-red-400">--</div>
+                <p class="text-xs text-slate-500 mt-1">Moisture dependent</p>
+            </div>
+            
+            <div class="glass-card border-l-4 border-l-blue-500">
+                <h4 class="text-slate-400 text-sm mb-1">Irrigation Need</h4>
+                <div id="irrigationNeed" class="text-2xl font-bold text-blue-400">--</div>
+                <p class="text-xs text-slate-500 mt-1">Recommended action</p>
+            </div>
+        </div>
+
+        <!-- System Log -->
+        <div class="glass-card">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5 text-purple-400"></i>
+                System Activity Log
+            </h3>
+            <div id="systemLog" class="space-y-2 max-h-48 overflow-y-auto pr-2 font-mono text-sm">
+                <div class="text-slate-400">System initialized...</div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
